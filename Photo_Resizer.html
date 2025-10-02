@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Resizer with Color Padding</title>
+<style>
+/* CSS Custom Properties for easy theming */
+:root {
+  --primary: #f1f1f1;
+  --primary-hover: #ffffff;
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --border: #1a1a1a;
+  --text: #f1f1f1;
+  --text-muted: #888888;
+  --error: #ff4444;
+  --radius: 8px;
+  --spacing: 1rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  padding: var(--spacing);
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  animation: fadeIn 0.6s ease-out;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 2rem;
+  padding: 1rem 0;
+  animation: slideIn 0.5s ease-out;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .main-grid {
+    grid-template-columns: 400px 1fr;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  animation: fadeIn 0.7s ease-out;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.panel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 12px rgba(241, 241, 241, 0.1);
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+}
+
+.control-group {
+  margin-bottom: 1rem;
+}
+
+label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.help-text {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  transition: border 0.2s, box-shadow 0.2s;
+  background: var(--bg);
+  color: var(--text);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(241, 241, 241, 0.1);
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 0.5rem 0;
+  accent-color: var(--primary);
+}
+
+input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+
+.color-input-group {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+input[type="color"] {
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: var(--bg);
+  transition: transform 0.2s;
+}
+
+input[type="color"]:hover {
+  transform: scale(1.05);
+}
+
+.upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-area::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent,
+    rgba(241, 241, 241, 0.03),
+    transparent
+  );
+  transform: rotate(45deg);
+  transition: all 0.5s;
+}
+
+.upload-area:hover::before {
+  animation: shimmer 1.5s infinite;
+}
+
+.upload-area:hover,
+.upload-area.drag-over {
+  border-color: var(--primary);
+  background: rgba(241, 241, 241, 0.05);
+  transform: scale(1.02);
+}
+
+.upload-area input[type="file"] {
+  display: none;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.7rem 1.5rem;
+  background: var(--primary);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  width: 100%;
+  margin-top: 0.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.btn:hover::before {
+  width: 300px;
+  height: 300px;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(241, 241, 241, 0.3);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--border);
+  border-color: var(--primary);
+}
+
+.preview-container {
+  position: relative;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-area {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: auto;
+  background: 
+    repeating-conic-gradient(#0a0a0a 0% 25%, #1f1f1f 0% 50%) 
+    50% / 20px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  transition: border-color 0.3s;
+}
+
+.preview-area:hover {
+  border-color: var(--primary);
+}
+
+.preview-image {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  transition: transform 0.2s;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.preview-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  align-items: center;
+}
+
+.info-box {
+  background: rgba(241, 241, 241, 0.05);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  margin-top: 1rem;
+  animation: slideIn 0.4s ease-out;
+}
+
+.error {
+  background: rgba(255, 68, 68, 0.1);
+  border-color: var(--error);
+  color: var(--error);
+  animation: pulse 0.5s ease-out;
+}
+
+.dimensions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.dimension-item {
+  background: var(--bg);
+  padding: 0.5rem;
+  border-radius: 4px;
+}
+
+.dimension-label {
+  font-weight: 600;
+  display: block;
+}
+
+.advanced-padding {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.hidden {
+  display: none;
+}
+
+.slider-value {
+  display: inline-block;
+  min-width: 50px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--primary);
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Photo Resizer with Color Padding</h1>
+    <p class="subtitle">Add padding, resize images, and export in PNG or JPG format — all in your browser</p>
+  </header>
+
+  <div class="main-grid">
+    <!-- Controls Panel -->
+    <div class="panel">
+      <!-- Upload Section -->
+      <div class="section">
+        <div class="section-title">Upload Image</div>
+        <div class="upload-area" id="uploadArea">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/jpg,image/webp" aria-label="Upload image file">
+          <p>📁 Click or drag image here</p>
+          <p class="help-text">Supports PNG, JPG, and WebP</p>
+        </div>
+      </div>
+
+      <!-- Image Info -->
+      <div id="imageInfo" class="hidden">
+        <div class="dimensions">
+          <div class="dimension-item">
+            <span class="dimension-label">Original</span>
+            <span id="originalDimensions">—</span>
+          </div>
+          <div class="dimension-item">
+            <span class="dimension-label">Output</span>
+            <span id="outputDimensions">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Size Mode -->
+      <div class="section">
+        <div class="section-title">Canvas Size</div>
+        <div class="control-group">
+          <label for="canvasMode">Mode</label>
+          <select id="canvasMode" aria-label="Canvas size mode">
+            <option value="auto">Auto-fit (image + padding)</option>
+            <option value="fixed">Fixed canvas size</option>
+          </select>
+          <p class="help-text">Auto adjusts to image, Fixed lets you set exact dimensions</p>
+        </div>
+
+        <div id="fixedSizeControls" class="hidden">
+          <div class="control-group">
+            <div class="row">
+              <div style="flex: 1;">
+                <label for="canvasWidth">Width (px)</label>
+                <input type="number" id="canvasWidth" value="1000" min="1" max="8000" aria-label="Canvas width in pixels">
+              </div>
+              <div style="flex: 1;">
+                <label for="canvasHeight">Height (px)</label>
+                <input type="number" id="canvasHeight" value="1000" min="1" max="8000" aria-label="Canvas height in pixels">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="toggle-label">
+              <input type="checkbox" id="aspectLock" aria-label="Lock aspect ratio">
+              Lock aspect ratio
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label for="scaleMode">Scale mode</label>
+            <select id="scaleMode" aria-label="Image scale mode">
+              <option value="contain">Contain (fit inside)</option>
+              <option value="cover">Cover (fill, may crop)</option>
+            </select>
+            <p class="help-text">Contain preserves full image, Cover fills canvas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Padding Section -->
+      <div class="section">
+        <div class="section-title">Padding</div>
+        
+        <div class="control-group">
+          <label for="paddingSlider">Quick adjust: <span class="slider-value" id="paddingValue">0px</span></label>
+          <input type="range" id="paddingSlider" min="0" max="500" value="0" aria-label="Quick padding adjustment slider">
+        </div>
+
+        <div class="control-group">
+          <div class="row">
+            <div style="flex: 1;">
+              <label for="paddingPx">Pixels</label>
+              <input type="number" id="paddingPx" value="0" min="0" max="2000" aria-label="Padding in pixels">
+            </div>
+            <div style="flex: 1;">
+              <label for="paddingPercent">Percent (%)</label>
+              <input type="number" id="paddingPercent" value="0" min="0" max="100" step="0.1" aria-label="Padding in percent">
+            </div>
+          </div>
+          <p class="help-text">Padding adds space around your image</p>
+        </div>
+
+        <div class="control-group">
+          <label class="toggle-label">
+            <input type="checkbox" id="advancedPadding" aria-label="Enable advanced padding per side">
+            Advanced (per-side padding)
+          </label>
+        </div>
+
+        <div id="advancedPaddingControls" class="hidden advanced-padding">
+          <div>
+            <label for="paddingTop">Top (px)</label>
+            <input type="number" id="paddingTop" value="0" min="0" aria-label="Top padding">
+          </div>
+          <div>
+            <label for="paddingRight">Right (px)</label>
+            <input type="number" id="paddingRight" value="0" min="0" aria-label="Right padding">
+          </div>
+          <div>
+            <label for="paddingBottom">Bottom (px)</label>
+            <input type="number" id="paddingBottom" value="0" min="0" aria-label="Bottom padding">
+          </div>
+          <div>
+            <label for="paddingLeft">Left (px)</label>
+            <input type="number" id="paddingLeft" value="0" min="0" aria-label="Left padding">
+          </div>
+        </div>
+      </div>
+
+      <!-- Padding Color -->
+      <div class="section">
+        <div class="section-title">Padding Color</div>
+        <div class="control-group">
+          <label>Color</label>
+          <div class="color-input-group">
+            <input type="color" id="colorPicker" value="#ffffff" aria-label="Color picker">
+            <input type="text" id="hexInput" value="#ffffff" placeholder="#RRGGBB or #RRGGBBAA" aria-label="Hex color code">
+          </div>
+          <p class="help-text">Supports hex codes with alpha (#RRGGBBAA)</p>
+          <div id="hexError" class="help-text error hidden">Invalid hex color</div>
+        </div>
+      </div>
+
+      <!-- Output Format -->
+      <div class="section">
+        <div class="section-title">Output Format</div>
+        <div class="control-group">
+          <label for="outputFormat">Format</label>
+          <select id="outputFormat" aria-label="Output image format">
+            <option value="png">PNG (with transparency)</option>
+            <option value="jpg">JPG (compressed)</option>
+          </select>
+        </div>
+
+        <div id="qualityControl" class="control-group hidden">
+          <label for="qualitySlider">Quality: <span class="slider-value" id="qualityValue">0.9</span></label>
+          <input type="range" id="qualitySlider" min="0.1" max="1" step="0.05" value="0.9" aria-label="JPG quality slider">
+          <p class="help-text">Higher quality = larger file size</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <button class="btn" id="downloadBtn" disabled aria-label="Download processed image">
+        Download Image
+      </button>
+      <button class="btn btn-secondary" id="resetBtn" disabled aria-label="Reset to original image">
+        Reset
+      </button>
+
+      <div id="errorBox" class="info-box error hidden"></div>
+    </div>
+
+    <!-- Preview Panel -->
+    <div class="panel preview-container">
+      <div class="section-title">Preview</div>
+      <div class="preview-area" id="previewArea">
+        <p class="help-text" id="previewPlaceholder">Upload an image to see preview</p>
+        <canvas id="previewCanvas" class="preview-image hidden"></canvas>
+      </div>
+      <div class="preview-controls">
+        <label for="zoomSlider" style="font-size: 0.85rem;">Preview Zoom:</label>
+        <input type="range" id="zoomSlider" min="10" max="200" value="100" style="flex: 1;" aria-label="Preview zoom level">
+        <span class="slider-value" id="zoomValue">100%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== Global State ==========
+let originalImage = null;
+let originalFileName = '';
+let imageOrientation = 1;
+
+// ========== EXIF Orientation Parser ==========
+function getOrientation(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  if (view.getUint16(0, false) !== 0xFFD8) return 1;
+  
+  let offset = 2;
+  const length = view.byteLength;
+  
+  while (offset < length) {
+    if (view.getUint16(offset + 2, false) <= 8) return 1;
+    const marker = view.getUint16(offset, false);
+    offset += 2;
+    
+    if (marker === 0xFFE1) {
+      if (view.getUint32(offset += 2, false) !== 0x45786966) return 1;
+      
+      const little = view.getUint16(offset += 6, false) === 0x4949;
+      offset += view.getUint32(offset + 4, little);
+      const tags = view.getUint16(offset, little);
+      offset += 2;
+      
+      for (let i = 0; i < tags; i++) {
+        if (view.getUint16(offset + (i * 12), little) === 0x0112) {
+          return view.getUint16(offset + (i * 12) + 8, little);
+        }
+      }
+    } else if ((marker & 0xFF00) !== 0xFF00) {
+      break;
+    } else {
+      offset += view.getUint16(offset, false);
+    }
+  }
+  return 1;
+}
+
+// ========== Apply EXIF Orientation ==========
+function applyOrientation(ctx, orientation, width, height) {
+  switch (orientation) {
+    case 2: ctx.transform(-1, 0, 0, 1, width, 0); break;
+    case 3: ctx.transform(-1, 0, 0, -1, width, height); break;
+    case 4: ctx.transform(1, 0, 0, -1, 0, height); break;
+    case 5: ctx.transform(0, 1, 1, 0, 0, 0); break;
+    case 6: ctx.transform(0, 1, -1, 0, height, 0); break;
+    case 7: ctx.transform(0, -1, -1, 0, height, width); break;
+    case 8: ctx.transform(0, -1, 1, 0, 0, width); break;
+  }
+}
+
+// ========== Get rotated dimensions ==========
+function getRotatedDimensions(width, height, orientation) {
+  return (orientation >= 5 && orientation <= 8) 
+    ? { width: height, height: width }
+    : { width, height };
+}
+
+// ========== DOM Elements ==========
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const previewCanvas = document.getElementById('previewCanvas');
+const previewPlaceholder = document.getElementById('previewPlaceholder');
+const previewArea = document.getElementById('previewArea');
+const downloadBtn = document.getElementById('downloadBtn');
+const resetBtn = document.getElementById('resetBtn');
+const imageInfo = document.getElementById('imageInfo');
+const originalDimensions = document.getElementById('originalDimensions');
+const outputDimensions = document.getElementById('outputDimensions');
+const errorBox = document.getElementById('errorBox');
+
+const canvasMode = document.getElementById('canvasMode');
+const fixedSizeControls = document.getElementById('fixedSizeControls');
+const canvasWidth = document.getElementById('canvasWidth');
+const canvasHeight = document.getElementById('canvasHeight');
+const aspectLock = document.getElementById('aspectLock');
+const scaleMode = document.getElementById('scaleMode');
+
+const paddingSlider = document.getElementById('paddingSlider');
+const paddingValue = document.getElementById('paddingValue');
+const paddingPx = document.getElementById('paddingPx');
+const paddingPercent = document.getElementById('paddingPercent');
+const advancedPadding = document.getElementById('advancedPadding');
+const advancedPaddingControls = document.getElementById('advancedPaddingControls');
+const paddingTop = document.getElementById('paddingTop');
+const paddingRight = document.getElementById('paddingRight');
+const paddingBottom = document.getElementById('paddingBottom');
+const paddingLeft = document.getElementById('paddingLeft');
+
+const colorPicker = document.getElementById('colorPicker');
+const hexInput = document.getElementById('hexInput');
+const hexError = document.getElementById('hexError');
+
+const outputFormat = document.getElementById('outputFormat');
+const qualityControl = document.getElementById('qualityControl');
+const qualitySlider = document.getElementById('qualitySlider');
+const qualityValue = document.getElementById('qualityValue');
+
+const zoomSlider = document.getElementById('zoomSlider');
+const zoomValue = document.getElementById('zoomValue');
+
+// ========== Upload Handlers ==========
+uploadArea.addEventListener('click', () => fileInput.click());
+
+uploadArea.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadArea.classList.add('drag-over');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+  uploadArea.classList.remove('drag-over');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length > 0) handleFile(files[0]);
+});
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length > 0) handleFile(e.target.files[0]);
+});
+
+// ========== File Handler ==========
+async function handleFile(file) {
+  if (!file.type.match(/^image\/(png|jpeg|jpg|webp)$/)) {
+    showError('Please upload a PNG, JPG, or WebP image');
+    return;
+  }
+
+  originalFileName = file.name.replace(/\.[^/.]+$/, '');
+  
+  try {
+    // Read file as ArrayBuffer for EXIF
+    const arrayBuffer = await file.arrayBuffer();
+    imageOrientation = getOrientation(arrayBuffer);
+    
+    // Read as data URL for image loading
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        originalImage = img;
+        imageInfo.classList.remove('hidden');
+        downloadBtn.disabled = false;
+        resetBtn.disabled = false;
+        
+        const rotated = getRotatedDimensions(img.width, img.height, imageOrientation);
+        originalDimensions.textContent = `${rotated.width} × ${rotated.height}px`;
+        
+        updatePreview();
+        hideError();
+      };
+      img.onerror = () => showError('Failed to load image');
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  } catch (err) {
+    showError('Error reading file: ' + err.message);
+  }
+}
+
+// ========== Calculate Padding ==========
+function getPadding() {
+  if (!originalImage) return { top: 0, right: 0, bottom: 0, left: 0 };
+  
+  const rotated = getRotatedDimensions(originalImage.width, originalImage.height, imageOrientation);
+  
+  if (advancedPadding.checked) {
+    return {
+      top: parseInt(paddingTop.value) || 0,
+      right: parseInt(paddingRight.value) || 0,
+      bottom: parseInt(paddingBottom.value) || 0,
+      left: parseInt(paddingLeft.value) || 0
+    };
+  }
+  
+  const px = parseInt(paddingPx.value) || 0;
+  const percent = parseFloat(paddingPercent.value) || 0;
+  const percentPx = Math.round((Math.min(rotated.width, rotated.height) * percent) / 100);
+  const total = px + percentPx;
+  
+  return { top: total, right: total, bottom: total, left: total };
+}
+
+// ========== Update Preview ==========
+function updatePreview() {
+  if (!originalImage) return;
+  
+  const padding = getPadding();
+  const rotated = getRotatedDimensions(originalImage.width, originalImage.height, imageOrientation);
+  
+  let canvasW, canvasH, imgW, imgH, imgX, imgY;
+  
+  if (canvasMode.value === 'auto') {
+    // Auto-fit mode
+    canvasW = rotated.width + padding.left + padding.right;
+    canvasH = rotated.height + padding.top + padding.bottom;
+    imgW = rotated.width;
+    imgH = rotated.height;
+    imgX = padding.left;
+    imgY = padding.top;
+  } else {
+    // Fixed canvas mode
+    canvasW = parseInt(canvasWidth.value) || 1000;
+    canvasH = parseInt(canvasHeight.value) || 1000;
+    
+    // Check canvas size limits
+    if (canvasW > 8000 || canvasH > 8000) {
+      showError('Canvas size exceeds 8000px limit. Please use a smaller size.');
+      return;
+    }
+    
+    // Available space after padding
+    const availW = canvasW - padding.left - padding.right;
+    const availH = canvasH - padding.top - padding.bottom;
+    
+    if (availW <= 0 || availH <= 0) {
+      showError('Padding exceeds canvas size');
+      return;
+    }
+    
+    const imgAspect = rotated.width / rotated.height;
+    const availAspect = availW / availH;
+    
+    if (scaleMode.value === 'contain') {
+      if (imgAspect > availAspect) {
+        imgW = availW;
+        imgH = availW / imgAspect;
+      } else {
+        imgH = availH;
+        imgW = availH * imgAspect;
+      }
+    } else { // cover
+      if (imgAspect > availAspect) {
+        imgH = availH;
+        imgW = availH * imgAspect;
+      } else {
+        imgW = availW;
+        imgH = availW / imgAspect;
+      }
+    }
+    
+    imgX = padding.left + (availW - imgW) / 2;
+    imgY = padding.top + (availH - imgH) / 2;
+  }
+  
+  // Update dimensions display
+  outputDimensions.textContent = `${canvasW} × ${canvasH}px`;
+  
+  // Set canvas size
+  previewCanvas.width = canvasW;
+  previewCanvas.height = canvasH;
+  
+  const ctx = previewCanvas.getContext('2d');
+  
+  // Fill background with selected color
+  const color = hexInput.value;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvasW, canvasH);
+  
+  // Draw image with orientation correction
+  ctx.save();
+  ctx.translate(imgX, imgY);
+  
+  if (imageOrientation >= 5 && imageOrientation <= 8) {
+    // For orientations that swap dimensions
+    ctx.translate(imgH / 2, imgW / 2);
+    applyOrientation(ctx, imageOrientation, imgH, imgW);
+    ctx.translate(-originalImage.width / 2, -originalImage.height / 2);
+  } else {
+    ctx.translate(imgW / 2, imgH / 2);
+    applyOrientation(ctx, imageOrientation, imgW, imgH);
+    ctx.translate(-originalImage.width / 2, -originalImage.height / 2);
+  }
+  
+  ctx.drawImage(originalImage, 0, 0, originalImage.width, originalImage.height);
+  ctx.restore();
+  
+  // Show canvas
+  previewCanvas.classList.remove('hidden');
+  previewPlaceholder.classList.add('hidden');
+  
+  // Apply zoom
+  applyZoom();
+  hideError();
+}
+
+// ========== Apply Zoom to Preview ==========
+function applyZoom() {
+  const zoom = parseInt(zoomSlider.value) / 100;
+  previewCanvas.style.transform = `scale(${zoom})`;
+  previewCanvas.style.transformOrigin = 'center';
+}
+
+// ========== Download Handler ==========
+async function downloadImage() {
+  if (!originalImage) return;
+  
+  downloadBtn.disabled = true;
+  downloadBtn.textContent = 'Processing...';
+  
+  try {
+    // Create final canvas
+    const finalCanvas = document.createElement('canvas');
+    const padding = getPadding();
+    const rotated = getRotatedDimensions(originalImage.width, originalImage.height, imageOrientation);
+    
+    let canvasW, canvasH, imgW, imgH, imgX, imgY;
+    
+    if (canvasMode.value === 'auto') {
+      canvasW = rotated.width + padding.left + padding.right;
+      canvasH = rotated.height + padding.top + padding.bottom;
+      imgW = rotated.width;
+      imgH = rotated.height;
+      imgX = padding.left;
+      imgY = padding.top;
+    } else {
+      canvasW = parseInt(canvasWidth.value) || 1000;
+      canvasH = parseInt(canvasHeight.value) || 1000;
+      
+      const availW = canvasW - padding.left - padding.right;
+      const availH = canvasH - padding.top - padding.bottom;
+      
+      const imgAspect = rotated.width / rotated.height;
+      const availAspect = availW / availH;
+      
+      if (scaleMode.value === 'contain') {
+        if (imgAspect > availAspect) {
+          imgW = availW;
+          imgH = availW / imgAspect;
+        } else {
+          imgH = availH;
+          imgW = availH * imgAspect;
+        }
+      } else {
+        if (imgAspect > availAspect) {
+          imgH = availH;
+          imgW = availH * imgAspect;
+        } else {
+          imgW = availW;
+          imgH = availW / imgAspect;
+        }
+      }
+      
+      imgX = padding.left + (availW - imgW) / 2;
+      imgY = padding.top + (availH - imgH) / 2;
+    }
+    
+    finalCanvas.width = canvasW;
+    finalCanvas.height = canvasH;
+    const ctx = finalCanvas.getContext('2d');
+    
+    // Fill background
+    const color = hexInput.value;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    
+    // Draw image with orientation correction
+    ctx.save();
+    ctx.translate(imgX, imgY);
+    
+    if (imageOrientation >= 5 && imageOrientation <= 8) {
+      ctx.translate(imgH / 2, imgW / 2);
+      applyOrientation(ctx, imageOrientation, imgH, imgW);
+      ctx.translate(-originalImage.width / 2, -originalImage.height / 2);
+    } else {
+      ctx.translate(imgW / 2, imgH / 2);
+      applyOrientation(ctx, imageOrientation, imgW, imgH);
+      ctx.translate(-originalImage.width / 2, -originalImage.height / 2);
+    }
+    
+    ctx.drawImage(originalImage, 0, 0, originalImage.width, originalImage.height);
+    ctx.restore();
+    
+    // Export
+    const format = outputFormat.value;
+    const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+    const quality = format === 'jpg' ? parseFloat(qualitySlider.value) : undefined;
+    
+    finalCanvas.toBlob((blob) => {
+      if (!blob) {
+        showError('Failed to generate image');
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = '⬇ Download Image';
+        return;
+      }
+      
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${originalFileName}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      downloadBtn.disabled = false;
+      downloadBtn.textContent = '⬇ Download Image';
+    }, mimeType, quality);
+    
+  } catch (err) {
+    showError('Download failed: ' + err.message);
+    downloadBtn.disabled = false;
+    downloadBtn.textContent = '⬇ Download Image';
+  }
+}
+
+// ========== Reset Handler ==========
+function resetImage() {
+  paddingSlider.value = 0;
+  paddingPx.value = 0;
+  paddingPercent.value = 0;
+  paddingTop.value = 0;
+  paddingRight.value = 0;
+  paddingBottom.value = 0;
+  paddingLeft.value = 0;
+  advancedPadding.checked = false;
+  advancedPaddingControls.classList.add('hidden');
+  canvasMode.value = 'auto';
+  fixedSizeControls.classList.add('hidden');
+  outputFormat.value = 'png';
+  qualityControl.classList.add('hidden');
+  hexInput.value = '#ffffff';
+  colorPicker.value = '#ffffff';
+  zoomSlider.value = 100;
+  updatePaddingValue();
+  updateQualityValue();
+  updateZoomValue();
+  if (originalImage) updatePreview();
+}
+
+// ========== Color Handlers ==========
+function validateHex(hex) {
+  return /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(hex);
+}
+
+colorPicker.addEventListener('input', () => {
+  hexInput.value = colorPicker.value;
+  hexError.classList.add('hidden');
+  if (originalImage) updatePreview();
+});
+
+hexInput.addEventListener('input', debounce(() => {
+  const hex = hexInput.value.trim();
+  if (validateHex(hex)) {
+    colorPicker.value = hex.substring(0, 7);
+    hexError.classList.add('hidden');
+    if (originalImage) updatePreview();
+  } else {
+    hexError.classList.remove('hidden');
+  }
+}, 300));
+
+// ========== Padding Handlers ==========
+paddingSlider.addEventListener('input', () => {
+  paddingPx.value = paddingSlider.value;
+  updatePaddingValue();
+  if (originalImage) updatePreview();
+});
+
+paddingPx.addEventListener('input', debounce(() => {
+  paddingSlider.value = Math.min(parseInt(paddingPx.value) || 0, 500);
+  paddingPercent.value = 0;
+  updatePaddingValue();
+  if (originalImage) updatePreview();
+}, 300));
+
+paddingPercent.addEventListener('input', debounce(() => {
+  paddingPx.value = 0;
+  paddingSlider.value = 0;
+  updatePaddingValue();
+  if (originalImage) updatePreview();
+}, 300));
+
+advancedPadding.addEventListener('change', () => {
+  if (advancedPadding.checked) {
+    advancedPaddingControls.classList.remove('hidden');
+    const current = parseInt(paddingPx.value) || 0;
+    paddingTop.value = current;
+    paddingRight.value = current;
+    paddingBottom.value = current;
+    paddingLeft.value = current;
+  } else {
+    advancedPaddingControls.classList.add('hidden');
+  }
+  if (originalImage) updatePreview();
+});
+
+[paddingTop, paddingRight, paddingBottom, paddingLeft].forEach(input => {
+  input.addEventListener('input', debounce(() => {
+    if (originalImage) updatePreview();
+  }, 300));
+});
+
+function updatePaddingValue() {
+  const px = parseInt(paddingPx.value) || 0;
+  const percent = parseFloat(paddingPercent.value) || 0;
+  if (percent > 0) {
+    paddingValue.textContent = `${percent}%`;
+  } else {
+    paddingValue.textContent = `${px}px`;
+  }
+}
+
+// ========== Canvas Mode Handlers ==========
+canvasMode.addEventListener('change', () => {
+  if (canvasMode.value === 'fixed') {
+    fixedSizeControls.classList.remove('hidden');
+  } else {
+    fixedSizeControls.classList.add('hidden');
+  }
+  if (originalImage) updatePreview();
+});
+
+canvasWidth.addEventListener('input', debounce(() => {
+  if (aspectLock.checked && originalImage) {
+    const rotated = getRotatedDimensions(originalImage.width, originalImage.height, imageOrientation);
+    const ratio = rotated.height / rotated.width;
+    canvasHeight.value = Math.round(parseInt(canvasWidth.value) * ratio);
+  }
+  if (originalImage) updatePreview();
+}, 300));
+
+canvasHeight.addEventListener('input', debounce(() => {
+  if (aspectLock.checked && originalImage) {
+    const rotated = getRotatedDimensions(originalImage.width, originalImage.height, imageOrientation);
+    const ratio = rotated.width / rotated.height;
+    canvasWidth.value = Math.round(parseInt(canvasHeight.value) * ratio);
+  }
+  if (originalImage) updatePreview();
+}, 300));
+
+scaleMode.addEventListener('change', () => {
+  if (originalImage) updatePreview();
+});
+
+// ========== Output Format Handlers ==========
+outputFormat.addEventListener('change', () => {
+  if (outputFormat.value === 'jpg') {
+    qualityControl.classList.remove('hidden');
+  } else {
+    qualityControl.classList.add('hidden');
+  }
+});
+
+qualitySlider.addEventListener('input', () => {
+  updateQualityValue();
+});
+
+function updateQualityValue() {
+  qualityValue.textContent = parseFloat(qualitySlider.value).toFixed(2);
+}
+
+// ========== Zoom Handlers ==========
+zoomSlider.addEventListener('input', () => {
+  updateZoomValue();
+  applyZoom();
+});
+
+function updateZoomValue() {
+  zoomValue.textContent = zoomSlider.value + '%';
+}
+
+// ========== Button Handlers ==========
+downloadBtn.addEventListener('click', downloadImage);
+resetBtn.addEventListener('click', resetImage);
+
+// ========== Utility Functions ==========
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove('hidden');
+}
+
+function hideError() {
+  errorBox.classList.add('hidden');
+}
+
+// ========== Initialize ==========
+updatePaddingValue();
+updateQualityValue();
+updateZoomValue();
+</script>
+
+</body>
+</html>
